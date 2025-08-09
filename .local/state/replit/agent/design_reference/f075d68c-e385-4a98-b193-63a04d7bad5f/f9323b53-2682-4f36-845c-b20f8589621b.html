@@ -1,0 +1,846 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gmail Finance Manager - Chrome Extension</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1976D2',
+                        secondary: '#388E3C',
+                        accent: '#F57C00',
+                        error: '#D32F2F',
+                        surface: '#FAFAFA',
+                        'surface-variant': '#F5F5F5',
+                        outline: '#E0E0E0',
+                        'on-surface': '#424242',
+                        'on-surface-variant': '#9E9E9E'
+                    },
+                    fontFamily: {
+                        'roboto': ['Roboto', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'material': '0 2px 4px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.1)',
+                        'material-lg': '0 8px 16px rgba(0,0,0,0.15), 0 16px 32px rgba(0,0,0,0.15)'
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-surface font-roboto">
+    <!-- @COMPONENT: ChromeExtensionContainer -->
+    <div class="w-full max-w-6xl mx-auto bg-white shadow-material-lg rounded-lg overflow-hidden">
+        
+        <!-- Header -->
+        <!-- @COMPONENT: ExtensionHeader -->
+        <header class="bg-primary text-white px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-envelope-dollar text-2xl"></i>
+                <div>
+                    <h1 class="text-lg font-medium">Gmail Finance Manager</h1>
+                    <p class="text-blue-100 text-sm">Organize your financial emails efficiently</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- @STATE: syncStatus:string = 'synced' -->
+                <div class="flex items-center space-x-2 text-sm">
+                    <i class="fas fa-sync-alt text-green-300"></i>
+                    <span class="text-blue-100" data-bind="syncStatus">Synced</span>
+                </div>
+                <button class="p-2 hover:bg-blue-800 rounded-full transition-colors" data-event="click:openSettings">
+                    <i class="fas fa-cog text-lg"></i>
+                </button>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: ExtensionHeader -->
+
+        <!-- Navigation Tabs -->
+        <!-- @COMPONENT: NavigationTabs -->
+        <nav class="bg-surface-variant border-b border-outline">
+            <div class="flex space-x-0">
+                <button class="px-6 py-3 text-sm font-medium border-b-2 border-primary text-primary bg-white" data-event="click:switchTab" data-tab="dashboard">
+                    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                </button>
+                <button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-white transition-colors" data-event="click:switchTab" data-tab="labels">
+                    <i class="fas fa-tags mr-2"></i>Labels
+                </button>
+                <button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-white transition-colors" data-event="click:switchTab" data-tab="filters">
+                    <i class="fas fa-filter mr-2"></i>Filters
+                </button>
+                <button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-white transition-colors" data-event="click:switchTab" data-tab="contacts">
+                    <i class="fas fa-address-book mr-2"></i>Contacts
+                </button>
+                <button class="px-6 py-3 text-sm font-medium text-on-surface-variant hover:text-primary hover:bg-white transition-colors" data-event="click:switchTab" data-tab="export">
+                    <i class="fas fa-download mr-2"></i>Export
+                </button>
+            </div>
+        </nav>
+        <!-- @END_COMPONENT: NavigationTabs -->
+
+        <!-- Main Content Area -->
+        <div class="h-96 overflow-y-auto">
+            
+            <!-- Dashboard Tab Content -->
+            <!-- @COMPONENT: DashboardTab [active:boolean] -->
+            <div class="p-6" id="dashboard-tab">
+                
+                <!-- Stats Overview -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-on-surface-variant text-sm">Total Emails</p>
+                                <p class="text-2xl font-semibold text-on-surface" data-bind="stats.totalEmails">1,247</p>
+                            </div>
+                            <i class="fas fa-envelope text-2xl text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-on-surface-variant text-sm">Receipts</p>
+                                <p class="text-2xl font-semibold text-secondary" data-bind="stats.receipts">342</p>
+                            </div>
+                            <i class="fas fa-receipt text-2xl text-secondary"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-on-surface-variant text-sm">Bills</p>
+                                <p class="text-2xl font-semibold text-accent" data-bind="stats.bills">89</p>
+                            </div>
+                            <i class="fas fa-file-invoice-dollar text-2xl text-accent"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-on-surface-variant text-sm">Statements</p>
+                                <p class="text-2xl font-semibold text-primary" data-bind="stats.statements">156</p>
+                            </div>
+                            <i class="fas fa-file-alt text-2xl text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Filters -->
+                <div class="mb-6">
+                    <h3 class="text-lg font-medium text-on-surface mb-3">Quick Filters</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="px-3 py-1 bg-primary text-white rounded-full text-sm hover:bg-blue-800 transition-colors" data-filter="receipts">
+                            <i class="fas fa-receipt mr-1"></i>Receipts
+                        </button>
+                        <button class="px-3 py-1 bg-outline text-on-surface rounded-full text-sm hover:bg-gray-300 transition-colors" data-filter="bills">
+                            <i class="fas fa-file-invoice mr-1"></i>Bills
+                        </button>
+                        <button class="px-3 py-1 bg-outline text-on-surface rounded-full text-sm hover:bg-gray-300 transition-colors" data-filter="invoices">
+                            <i class="fas fa-file-invoice-dollar mr-1"></i>Invoices
+                        </button>
+                        <button class="px-3 py-1 bg-outline text-on-surface rounded-full text-sm hover:bg-gray-300 transition-colors" data-filter="statements">
+                            <i class="fas fa-university mr-1"></i>Bank Statements
+                        </button>
+                        <button class="px-3 py-1 bg-outline text-on-surface rounded-full text-sm hover:bg-gray-300 transition-colors" data-filter="confirmations">
+                            <i class="fas fa-check-circle mr-1"></i>Confirmations
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Emails Table -->
+                <div class="bg-white rounded-lg shadow border border-outline">
+                    <div class="px-6 py-4 border-b border-outline">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-medium text-on-surface">Recent Financial Emails</h3>
+                            <button class="text-primary hover:text-blue-800 text-sm font-medium" data-event="click:viewAllEmails">
+                                View All <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-surface-variant">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Subject</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">From</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Category</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline">
+                                <!-- @MAP: recentEmails.map(email => ( -->
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-paperclip text-on-surface-variant mr-2"></i>
+                                            <span class="text-sm font-medium text-on-surface" data-bind="email.subject">Amazon Receipt - Order #123456789</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="email.from">auto-confirm@amazon.com</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-secondary text-white rounded-full text-xs" data-bind="email.category">Receipt</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="email.date">Dec 15, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewEmail" title="View Email">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:exportEmail" title="Export PDF">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:saveAttachments" title="Save Attachments">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <span class="text-sm font-medium text-on-surface" data-bind="email.subject">Chase Bank Statement - December 2023</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="email.from">statements@chase.com</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-primary text-white rounded-full text-xs" data-bind="email.category">Bank Statement</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="email.date">Dec 14, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewEmail" title="View Email">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:exportEmail" title="Export PDF">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:saveAttachments" title="Save Attachments">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-paperclip text-on-surface-variant mr-2"></i>
+                                            <span class="text-sm font-medium text-on-surface" data-bind="email.subject">Utility Bill - Electric Company</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="email.from">billing@electricco.com</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-accent text-white rounded-full text-xs" data-bind="email.category">Bill</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="email.date">Dec 13, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewEmail" title="View Email">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:exportEmail" title="Export PDF">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:saveAttachments" title="Save Attachments">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- @END_MAP )) -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: DashboardTab -->
+
+            <!-- Labels Management Tab -->
+            <!-- @COMPONENT: LabelsTab [hidden:boolean] -->
+            <div class="p-6 hidden" id="labels-tab">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-on-surface">Finance Labels Management</h2>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors shadow" data-event="click:createLabel">
+                        <i class="fas fa-plus mr-2"></i>Create Label
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- @MAP: financeLabels.map(label => ( -->
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline" data-mock="true">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 rounded-full bg-secondary" data-bind="label.color"></div>
+                                <h3 class="font-medium text-on-surface" data-bind="label.name">Receipts</h3>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-on-surface-variant hover:text-primary" data-event="click:editLabel" title="Edit">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-error" data-event="click:deleteLabel" title="Delete">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-2" data-bind="label.description">Automatically label purchase receipts and order confirmations</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-on-surface-variant">Emails: <span class="font-medium" data-bind="label.emailCount">342</span></span>
+                            <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="label.status">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline" data-mock="true">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 rounded-full bg-accent" data-bind="label.color"></div>
+                                <h3 class="font-medium text-on-surface" data-bind="label.name">Bills</h3>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-on-surface-variant hover:text-primary" data-event="click:editLabel" title="Edit">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-error" data-event="click:deleteLabel" title="Delete">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-2" data-bind="label.description">Utility bills, service invoices, and recurring payments</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-on-surface-variant">Emails: <span class="font-medium" data-bind="label.emailCount">89</span></span>
+                            <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="label.status">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-lg shadow border border-outline" data-mock="true">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center space-x-2">
+                                <div class="w-4 h-4 rounded-full bg-primary" data-bind="label.color"></div>
+                                <h3 class="font-medium text-on-surface" data-bind="label.name">Bank Statements</h3>
+                            </div>
+                            <div class="flex space-x-1">
+                                <button class="text-on-surface-variant hover:text-primary" data-event="click:editLabel" title="Edit">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-error" data-event="click:deleteLabel" title="Delete">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-2" data-bind="label.description">Monthly statements from banks and financial institutions</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-on-surface-variant">Emails: <span class="font-medium" data-bind="label.emailCount">156</span></span>
+                            <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="label.status">Active</span>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </div>
+            <!-- @END_COMPONENT: LabelsTab -->
+
+            <!-- Filters Management Tab -->
+            <!-- @COMPONENT: FiltersTab [hidden:boolean] -->
+            <div class="p-6 hidden" id="filters-tab">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-on-surface">Email Filters</h2>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors shadow" data-event="click:createFilter">
+                        <i class="fas fa-plus mr-2"></i>Create Filter
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- @MAP: emailFilters.map(filter => ( -->
+                    <div class="bg-white p-6 rounded-lg shadow border border-outline" data-mock="true">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <h3 class="text-lg font-medium text-on-surface" data-bind="filter.name">Receipt Auto-Labeler</h3>
+                                <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="filter.status">Active</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-on-surface-variant hover:text-primary" data-event="click:editFilter" title="Edit Filter">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-error" data-event="click:deleteFilter" title="Delete Filter">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-accent" data-event="click:toggleFilter" title="Toggle Status">
+                                    <i class="fas fa-power-off"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <h4 class="text-sm font-medium text-on-surface mb-2">Conditions</h4>
+                                <div class="text-sm text-on-surface-variant space-y-1">
+                                    <div>• From contains: <span class="font-mono bg-surface-variant px-1 rounded" data-bind="filter.conditions.from">receipt, order, purchase</span></div>
+                                    <div>• Subject contains: <span class="font-mono bg-surface-variant px-1 rounded" data-bind="filter.conditions.subject">confirmation, receipt</span></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-on-surface mb-2">Actions</h4>
+                                <div class="text-sm text-on-surface-variant space-y-1">
+                                    <div>• Apply label: <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="filter.actions.label">Receipts</span></div>
+                                    <div>• Export to Drive: <span class="text-secondary font-medium" data-bind="filter.actions.export">Enabled</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between pt-4 border-t border-outline">
+                            <span class="text-sm text-on-surface-variant">Matched emails: <span class="font-medium" data-bind="filter.matchCount">1,247</span></span>
+                            <span class="text-sm text-on-surface-variant">Last run: <span class="font-medium" data-bind="filter.lastRun">2 hours ago</span></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow border border-outline" data-mock="true">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <h3 class="text-lg font-medium text-on-surface" data-bind="filter.name">Banking Statement Organizer</h3>
+                                <span class="px-2 py-1 bg-secondary text-white rounded text-xs" data-bind="filter.status">Active</span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-on-surface-variant hover:text-primary" data-event="click:editFilter" title="Edit Filter">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-error" data-event="click:deleteFilter" title="Delete Filter">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="text-on-surface-variant hover:text-accent" data-event="click:toggleFilter" title="Toggle Status">
+                                    <i class="fas fa-power-off"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <h4 class="text-sm font-medium text-on-surface mb-2">Conditions</h4>
+                                <div class="text-sm text-on-surface-variant space-y-1">
+                                    <div>• From contains: <span class="font-mono bg-surface-variant px-1 rounded" data-bind="filter.conditions.from">bank, statement, financial</span></div>
+                                    <div>• Has attachment: <span class="font-mono bg-surface-variant px-1 rounded" data-bind="filter.conditions.attachment">PDF</span></div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-on-surface mb-2">Actions</h4>
+                                <div class="text-sm text-on-surface-variant space-y-1">
+                                    <div>• Apply label: <span class="px-2 py-1 bg-primary text-white rounded text-xs" data-bind="filter.actions.label">Bank Statements</span></div>
+                                    <div>• Save attachments: <span class="text-secondary font-medium" data-bind="filter.actions.saveAttachments">Enabled</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between pt-4 border-t border-outline">
+                            <span class="text-sm text-on-surface-variant">Matched emails: <span class="font-medium" data-bind="filter.matchCount">432</span></span>
+                            <span class="text-sm text-on-surface-variant">Last run: <span class="font-medium" data-bind="filter.lastRun">1 day ago</span></span>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </div>
+            <!-- @END_COMPONENT: FiltersTab -->
+
+            <!-- Contacts Management Tab -->
+            <!-- @COMPONENT: ContactsTab [hidden:boolean] -->
+            <div class="p-6 hidden" id="contacts-tab">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-on-surface">Financial Contacts</h2>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors shadow" data-event="click:syncContacts">
+                        <i class="fas fa-sync mr-2"></i>Sync Contacts
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow border border-outline">
+                    <div class="px-6 py-4 border-b border-outline">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-medium text-on-surface">Extracted from Financial Emails</h3>
+                            <div class="flex items-center space-x-4">
+                                <div class="relative">
+                                    <input type="text" placeholder="Search contacts..." class="pl-10 pr-4 py-2 border border-outline rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary" data-event="input:searchContacts">
+                                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-on-surface-variant"></i>
+                                </div>
+                                <select class="px-3 py-2 border border-outline rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary" data-event="change:filterContactType">
+                                    <option value="all">All Types</option>
+                                    <option value="vendor">Vendors</option>
+                                    <option value="bank">Banks</option>
+                                    <option value="utility">Utilities</option>
+                                    <option value="subscription">Subscriptions</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-surface-variant">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Contact</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Type</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Email Count</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Last Email</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline">
+                                <!-- @MAP: financialContacts.map(contact => ( -->
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center mr-3">
+                                                <span class="text-sm font-medium" data-bind="contact.initials">AM</span>
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-medium text-on-surface" data-bind="contact.name">Amazon</div>
+                                                <div class="text-sm text-on-surface-variant" data-bind="contact.email">auto-confirm@amazon.com</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-secondary text-white rounded-full text-xs" data-bind="contact.type">Vendor</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="contact.emailCount">247</td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="contact.lastEmail">Dec 15, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewContactEmails" title="View Emails">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:addToGoogleContacts" title="Add to Google Contacts">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:exportContactData" title="Export Data">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-primary text-white rounded-full flex items-center justify-center mr-3">
+                                                <span class="text-sm font-medium" data-bind="contact.initials">CB</span>
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-medium text-on-surface" data-bind="contact.name">Chase Bank</div>
+                                                <div class="text-sm text-on-surface-variant" data-bind="contact.email">statements@chase.com</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-primary text-white rounded-full text-xs" data-bind="contact.type">Bank</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="contact.emailCount">156</td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="contact.lastEmail">Dec 14, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewContactEmails" title="View Emails">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:addToGoogleContacts" title="Add to Google Contacts">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:exportContactData" title="Export Data">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-accent text-white rounded-full flex items-center justify-center mr-3">
+                                                <span class="text-sm font-medium" data-bind="contact.initials">EC</span>
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-medium text-on-surface" data-bind="contact.name">Electric Company</div>
+                                                <div class="text-sm text-on-surface-variant" data-bind="contact.email">billing@electricco.com</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-accent text-white rounded-full text-xs" data-bind="contact.type">Utility</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="contact.emailCount">89</td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="contact.lastEmail">Dec 13, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:viewContactEmails" title="View Emails">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:addToGoogleContacts" title="Add to Google Contacts">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                            <button class="text-accent hover:text-orange-800" data-event="click:exportContactData" title="Export Data">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- @END_MAP )) -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: ContactsTab -->
+
+            <!-- Export Management Tab -->
+            <!-- @COMPONENT: ExportTab [hidden:boolean] -->
+            <div class="p-6 hidden" id="export-tab">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-on-surface">Export & Backup</h2>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition-colors shadow" data-event="click:createExport">
+                        <i class="fas fa-plus mr-2"></i>New Export
+                    </button>
+                </div>
+
+                <!-- Export Options -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-lg shadow border border-outline">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-file-csv text-2xl text-secondary mr-3"></i>
+                            <h3 class="text-lg font-medium text-on-surface">Email Metadata</h3>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-4">Export email details to Google Sheets for analysis</p>
+                        <button class="w-full bg-secondary text-white py-2 rounded-lg hover:bg-green-800 transition-colors" data-event="click:exportToSheets">
+                            Export to Sheets
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow border border-outline">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-file-pdf text-2xl text-error mr-3"></i>
+                            <h3 class="text-lg font-medium text-on-surface">Email PDFs</h3>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-4">Convert emails to PDF files in Google Drive</p>
+                        <button class="w-full bg-error text-white py-2 rounded-lg hover:bg-red-800 transition-colors" data-event="click:exportToPDF">
+                            Export PDFs
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow border border-outline">
+                        <div class="flex items-center mb-4">
+                            <i class="fas fa-paperclip text-2xl text-accent mr-3"></i>
+                            <h3 class="text-lg font-medium text-on-surface">Attachments</h3>
+                        </div>
+                        <p class="text-sm text-on-surface-variant mb-4">Organize attachments by category in Drive</p>
+                        <button class="w-full bg-accent text-white py-2 rounded-lg hover:bg-orange-800 transition-colors" data-event="click:exportAttachments">
+                            Export Attachments
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent Exports -->
+                <div class="bg-white rounded-lg shadow border border-outline">
+                    <div class="px-6 py-4 border-b border-outline">
+                        <h3 class="text-lg font-medium text-on-surface">Recent Exports</h3>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-surface-variant">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Export Type</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Items</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-on-surface-variant uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline">
+                                <!-- @MAP: recentExports.map(export => ( -->
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file-csv text-secondary mr-2"></i>
+                                            <span class="text-sm font-medium text-on-surface" data-bind="export.type">Email Metadata CSV</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="export.itemCount">1,247 emails</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-secondary text-white rounded-full text-xs" data-bind="export.status">Completed</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="export.date">Dec 15, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:downloadExport" title="Download">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:viewInDrive" title="View in Drive">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file-pdf text-error mr-2"></i>
+                                            <span class="text-sm font-medium text-on-surface" data-bind="export.type">Receipt PDFs</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="export.itemCount">342 emails</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-accent text-white rounded-full text-xs" data-bind="export.status">In Progress</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="export.date">Dec 15, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-on-surface-variant cursor-not-allowed" title="Download" disabled>
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="text-on-surface-variant cursor-not-allowed" title="View in Drive" disabled>
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <tr class="hover:bg-surface-variant transition-colors" data-mock="true">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-paperclip text-accent mr-2"></i>
+                                            <span class="text-sm font-medium text-on-surface" data-bind="export.type">Statement Attachments</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface" data-bind="export.itemCount">89 files</td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-2 py-1 bg-secondary text-white rounded-full text-xs" data-bind="export.status">Completed</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-on-surface-variant" data-bind="export.date">Dec 14, 2023</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex space-x-2">
+                                            <button class="text-primary hover:text-blue-800" data-event="click:downloadExport" title="Download">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                            <button class="text-secondary hover:text-green-800" data-event="click:viewInDrive" title="View in Drive">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- @END_MAP )) -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: ExportTab -->
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-surface-variant px-6 py-4 border-t border-outline">
+            <div class="flex items-center justify-between text-sm text-on-surface-variant">
+                <div class="flex items-center space-x-4">
+                    <span>Connected to Gmail</span>
+                    <div class="w-2 h-2 bg-secondary rounded-full"></div>
+                    <span data-bind="account.email">user@example.com</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span>Last sync: <span data-bind="sync.lastTime">2 minutes ago</span></span>
+                    <button class="text-primary hover:text-blue-800 font-medium" data-event="click:manualSync">
+                        Sync Now
+                    </button>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+    <!-- @END_COMPONENT: ChromeExtensionContainer -->
+
+    <script>
+        (function() {
+            // Tab switching functionality
+            const tabs = ['dashboard', 'labels', 'filters', 'contacts', 'export'];
+            const tabButtons = document.querySelectorAll('[data-event="click:switchTab"]');
+            const tabContents = tabs.map(tab => document.getElementById(`${tab}-tab`));
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    
+                    // Update button states
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('border-b-2', 'border-primary', 'text-primary', 'bg-white');
+                        btn.classList.add('text-on-surface-variant', 'hover:text-primary', 'hover:bg-white');
+                    });
+                    
+                    this.classList.add('border-b-2', 'border-primary', 'text-primary', 'bg-white');
+                    this.classList.remove('text-on-surface-variant', 'hover:text-primary', 'hover:bg-white');
+
+                    // Update content visibility
+                    tabContents.forEach(content => {
+                        if (content) {
+                            content.classList.add('hidden');
+                        }
+                    });
+                    
+                    const targetContent = document.getElementById(`${targetTab}-tab`);
+                    if (targetContent) {
+                        targetContent.classList.remove('hidden');
+                    }
+                });
+            });
+
+            // Quick filter functionality
+            const filterButtons = document.querySelectorAll('[data-filter]');
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Reset all filter buttons
+                    filterButtons.forEach(btn => {
+                        btn.classList.remove('bg-primary', 'text-white');
+                        btn.classList.add('bg-outline', 'text-on-surface');
+                    });
+                    
+                    // Activate clicked filter
+                    this.classList.add('bg-primary', 'text-white');
+                    this.classList.remove('bg-outline', 'text-on-surface');
+                    
+                    // TODO: Implement actual filtering logic
+                    console.log('Filter applied:', this.getAttribute('data-filter'));
+                });
+            });
+
+            // Placeholder event handlers for demonstration
+            document.addEventListener('click', function(e) {
+                const eventTarget = e.target.closest('[data-event]');
+                if (!eventTarget) return;
+
+                const event = eventTarget.getAttribute('data-event');
+                
+                // TODO: Implement actual event handlers
+                switch(event) {
+                    case 'click:openSettings':
+                        console.log('Opening settings...');
+                        break;
+                    case 'click:createLabel':
+                        console.log('Creating new label...');
+                        break;
+                    case 'click:createFilter':
+                        console.log('Creating new filter...');
+                        break;
+                    case 'click:syncContacts':
+                        console.log('Syncing contacts...');
+                        break;
+                    case 'click:createExport':
+                        console.log('Creating new export...');
+                        break;
+                    case 'click:manualSync':
+                        console.log('Manual sync triggered...');
+                        break;
+                    default:
+                        console.log('Event:', event);
+                }
+                
+                e.preventDefault();
+            });
+        })();
+    </script>
+</body>
+</html>
